@@ -1,10 +1,10 @@
 /* ====== Global Base Styles ====== */
 body {
   font-family: Arial, sans-serif;
-  background-image: url("/images/aiub.jpg"); /* Replace with your image path */
-  background-size: cover;        /* Optional: makes the image cover the full screen */
-  background-repeat: no-repeat;  /* Optional: prevents tiling */
-  background-position: center;   /* Optional: centers the image */
+  background-image: url("/images/aiub.jpg");
+  background-size: cover;        /*  makes the image cover the full screen */
+  background-repeat: no-repeat;  /* prevents tiling */
+  background-position: center;   /* centers the image */
   margin: 0;
   padding: 0;
   color: #333;
