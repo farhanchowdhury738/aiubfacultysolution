@@ -1,1 +1,1 @@
-# aiubfacultytsf
+# aiubfacultyinfo
