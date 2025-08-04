@@ -15,3 +15,5 @@ Many students face trouble locating faculty members or checking their TSF. This 
 ---
 
 Feel free to share it with your friends or faculty members — it might help them too!
+
+email: farhanahmed7389@gmail.com
