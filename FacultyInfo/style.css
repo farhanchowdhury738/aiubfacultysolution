@@ -64,8 +64,6 @@ header {
   color: white;
 }
 
-
-
 /* ====== Main Container ====== */
 .container {
   padding: 15px;
@@ -98,6 +96,22 @@ header {
 }
 
 .filters input:focus {
+  border-color: #3256db;
+  box-shadow: 0 4px 8px rgba(50, 86, 219, 0.2);
+}
+
+/* NEW: make selects visually consistent with inputs */
+.filters select {
+  padding: 12px 16px;
+  font-size: 15px;
+  border: 1px solid #d1d5db;
+  border-radius: 12px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  background-color: #fff;
+  outline: none;
+  transition: all 0.3s ease;
+}
+.filters select:focus {
   border-color: #3256db;
   box-shadow: 0 4px 8px rgba(50, 86, 219, 0.2);
 }
@@ -221,8 +235,6 @@ header {
   transform: scale(1.1);
 }
 
-
-
 /* ====== Download Button ====== */
 #download-btn {
   margin-top: 20px;
@@ -268,7 +280,6 @@ h3 {
 }
 
 /* ====== Responsive Grid Layout ====== */
-
 @media (max-width: 600px) {
   .header-title-wrapper {
     flex-direction: column;
@@ -292,8 +303,6 @@ h3 {
   }
 }
 
-
-
 @media (max-width: 768px) {
   .card-container {
     grid-template-columns: repeat(1, 2fr);
@@ -312,7 +321,6 @@ h3 {
     align-items: center;
   }
 }
-
 
 @media (min-width: 600px) {
   .footer-text,

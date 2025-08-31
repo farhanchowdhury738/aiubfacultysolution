@@ -15,7 +15,6 @@
 
   gtag('config', 'G-7QRW9JF3EB');
 </script>
-
   
 </head>
 <body>
@@ -89,166 +88,175 @@
 
   <script>
     const searchInput = document.getElementById("search");
-    const facultyInput = document.getElementById("faculty-input");
-    const facultyList = document.getElementById("faculty-list");
-    const cardContainer = document.getElementById("card-container");
-    const downloadHeader = document.getElementById("dynamic-header");
-    const footerText = document.getElementById("footer-text");
-    const noResultsMessage = document.getElementById("no-results");
-    const prevButton = document.getElementById("prev");
-    const nextButton = document.getElementById("next");
-    const paginationControls = document.getElementById("pagination-controls");
-    const rowsPerPage = 20;
-    const dayOrder = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-    let allData = [];
-    let filteredData = [];
-    let currentPage = 1;
+const facultyInput = document.getElementById("faculty-input");
+const facultyList = document.getElementById("faculty-list");
+const cardContainer = document.getElementById("card-container");
+const downloadHeader = document.getElementById("dynamic-header");
+const footerText = document.getElementById("footer-text");
+const noResultsMessage = document.getElementById("no-results");
+const prevButton = document.getElementById("prev");
+const nextButton = document.getElementById("next");
+const paginationControls = document.getElementById("pagination-controls");
+const rowsPerPage = 20;
+const dayOrder = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-    fetch("routine.json")
-      .then(response => {
-        if (!response.ok) throw new Error("Failed to fetch routine.json");
-        return response.json();
-      })
-      .then(data => {
-        allData = data;
-        populateFacultyList(data);
-      })
-      .catch(error => {
-        console.error("Error fetching data:", error);
-      });
+let allData = [];
+let filteredData = [];
+let currentPage = 1;
 
-    function populateFacultyList(data) {
-      const facultyNames = [...new Set(data.map(item => item["Faculty"]).filter(Boolean))];
-      facultyNames.sort();
-      facultyNames.forEach(faculty => {
-        const option = document.createElement("option");
-        option.value = faculty;
-        facultyList.appendChild(option);
-      });
-    }
+// Fetch the routine.json
+fetch("routine.json")
+  .then(response => {
+    if (!response.ok) throw new Error("Failed to fetch routine.json");
+    return response.json();
+  })
+  .then(data => {
+    allData = data;
+    populateFacultyList(data);
+    filterAndDisplayData(); // initial display
+  })
+  .catch(error => {
+    console.error("Error fetching data:", error);
+  });
 
-    function filterAndDisplayData() {
-      const faculty = facultyInput.value.trim();
-      const query = searchInput.value.trim().toLowerCase();
+// Populate faculty list for datalist
+function populateFacultyList(data) {
+  const facultyNames = [...new Set(data.map(item => item["Faculty"]).filter(Boolean))];
+  facultyNames.sort();
+  facultyNames.forEach(faculty => {
+    const option = document.createElement("option");
+    option.value = faculty;
+    facultyList.appendChild(option);
+  });
+}
 
-      if (faculty) {
-        downloadHeader.textContent = `TSF of ${faculty}`;
-      } else {
-        downloadHeader.textContent = "TSF of [Faculty Name]";
-      }
+// Approximate / partial match filter
+function filterAndDisplayData() {
+  const facultyValue = facultyInput.value.toLowerCase().trim().split(" ");
+  const query = searchInput.value.toLowerCase().trim().split(" ");
 
-      filteredData = allData.filter(item => {
-        const matchesFaculty = !faculty || item["Faculty"].toLowerCase().includes(faculty.toLowerCase());
-        const matchesQuery = !query || Object.values(item).some(val =>
-          String(val).toLowerCase().includes(query)
-        );
-        return matchesFaculty && matchesQuery;
-      });
+  // Header
+  if (facultyInput.value.trim()) {
+    downloadHeader.textContent = `TSF of ${facultyInput.value.trim()}`;
+  } else {
+    downloadHeader.textContent = "TSF of [Faculty Name]";
+  }
 
-      filteredData.sort((a, b) => {
-        const dayA = dayOrder.indexOf(a["Day"] || "");
-        const dayB = dayOrder.indexOf(b["Day"] || "");
-        return dayA - dayB;
-      });
+  filteredData = allData.filter(item => {
+    const facultyName = (item.Faculty || "").toLowerCase();
+    const courseRoomText = Object.values(item).map(val => String(val).toLowerCase());
 
-      currentPage = 1;
-      displayCards(filteredData);
-    }
+    // Check each word in faculty input exists in faculty name
+    const facultyMatch = facultyValue.every(word => facultyName.includes(word));
 
-    function displayCards(data) {
-      cardContainer.innerHTML = '';
+    // Check each word in general search exists somewhere in the row
+    const queryMatch = query.every(word => courseRoomText.some(val => val.includes(word)));
 
-      const start = (currentPage - 1) * rowsPerPage;
-      const end = start + rowsPerPage;
-      const pageData = data.slice(start, end);
+    return facultyMatch && queryMatch;
+  });
 
-      if (pageData.length === 0) {
-        noResultsMessage.style.display = "block";
-        cardContainer.style.display = "none";
-        paginationControls.style.display = "none";
-      } else {
-        noResultsMessage.style.display = "none";
-        cardContainer.style.display = "grid";
-        paginationControls.style.display = "flex";
+  // Sort by day
+  filteredData.sort((a, b) => {
+    const dayA = dayOrder.indexOf(a["Day"] || "");
+    const dayB = dayOrder.indexOf(b["Day"] || "");
+    return dayA - dayB;
+  });
 
-        pageData.forEach(item => {
-          const dayClass = item["Day"]
-            ? `day-${item["Day"].toLowerCase()}`
-            : "";
+  currentPage = 1;
+  displayCards(filteredData);
+}
 
-          const card = `
-            <div class="card">
-              <h3>${item["Course Title"] || "Unknown Course"}</h3>
-              <p><strong>Section:</strong> ${item["Section"] || "N/A"}</p>
-              <p><strong>Faculty:</strong> ${item["Faculty"] || "N/A"}</p>
-              <p><strong>Type:</strong> ${item["Type"] || "N/A"}</p>
-              <p><strong>Day:</strong> <span class="day-highlight ${dayClass}">${item["Day"] || "N/A"}</span></p>
-              <p><strong>Time:</strong> ${item["Start Time"] || "N/A"} - ${item["End Time"] || "N/A"}</p>
-              <p><strong>Room:</strong> ${item["Room"] || "N/A"}</p>
-              <p><strong>Department:</strong> ${item["Department"] || "N/A"}</p>
-            </div>
-          `;
-          cardContainer.innerHTML += card;
-        });
+// Display cards with pagination
+function displayCards(data) {
+  cardContainer.innerHTML = "";
 
-        prevButton.disabled = currentPage === 1;
-        nextButton.disabled = end >= data.length;
-      }
-    }
+  const start = (currentPage - 1) * rowsPerPage;
+  const end = start + rowsPerPage;
+  const pageData = data.slice(start, end);
 
-    facultyInput.addEventListener("input", filterAndDisplayData);
-    searchInput.addEventListener("input", filterAndDisplayData);
+  if (pageData.length === 0) {
+    noResultsMessage.style.display = "block";
+    cardContainer.style.display = "none";
+    paginationControls.style.display = "none";
+  } else {
+    noResultsMessage.style.display = "none";
+    cardContainer.style.display = "grid";
+    paginationControls.style.display = "flex";
 
-    prevButton.addEventListener("click", () => {
-      if (currentPage > 1) {
-        currentPage--;
-        displayCards(filteredData);
-      }
+    pageData.forEach(item => {
+      const dayClass = item["Day"] ? `day-${item["Day"].toLowerCase()}` : "";
+
+      const card = `
+        <div class="card">
+          <h3>${item["Course Title"] || "Unknown Course"}</h3>
+          <p><strong>Section:</strong> ${item["Section"] || "N/A"}</p>
+          <p><strong>Faculty:</strong> ${item["Faculty"] || "N/A"}</p>
+          <p><strong>Type:</strong> ${item["Type"] || "N/A"}</p>
+          <p><strong>Day:</strong> <span class="day-highlight ${dayClass}">${item["Day"] || "N/A"}</span></p>
+          <p><strong>Time:</strong> ${item["Start Time"] || "N/A"} - ${item["End Time"] || "N/A"}</p>
+          <p><strong>Room:</strong> ${item["Room"] || "N/A"}</p>
+          <p><strong>Department:</strong> ${item["Department"] || "N/A"}</p>
+        </div>
+      `;
+      cardContainer.innerHTML += card;
     });
 
-    nextButton.addEventListener("click", () => {
-      if (currentPage * rowsPerPage < filteredData.length) {
-        currentPage++;
-        displayCards(filteredData);
-      }
-    });
+    prevButton.disabled = currentPage === 1;
+    nextButton.disabled = end >= data.length;
+  }
+}
 
-    // Modified Download Button Code
-    document.getElementById("download-btn").addEventListener("click", () => {
-      const downloadArea = document.getElementById("capture-area");
-      downloadArea.classList.add("landscape-download");
+// Input listeners for live search
+facultyInput.addEventListener("input", filterAndDisplayData);
+searchInput.addEventListener("input", filterAndDisplayData);
 
-      function getOrdinalSuffix(day) {
-        if (day > 3 && day < 21) return "th";
-        switch (day % 10) {
-          case 1: return "st";
-          case 2: return "nd";
-          case 3: return "rd";
-          default: return "th";
-        }
-      }
+// Pagination buttons
+prevButton.addEventListener("click", () => {
+  if (currentPage > 1) {
+    currentPage--;
+    displayCards(filteredData);
+  }
+});
+nextButton.addEventListener("click", () => {
+  if (currentPage * rowsPerPage < filteredData.length) {
+    currentPage++;
+    displayCards(filteredData);
+  }
+});
 
-      const now = new Date();
-      const day = now.getDate();
-      const month = now.toLocaleString("default", { month: "long" });
-      const year = now.getFullYear();
-      const formattedDate = `${day}${getOrdinalSuffix(day)} ${month} ${year}`;
-      const time = now.toLocaleTimeString();
+// Download button
+document.getElementById("download-btn").addEventListener("click", () => {
+  const downloadArea = document.getElementById("capture-area");
+  downloadArea.classList.add("landscape-download");
 
-      footerText.textContent = `Generated from FARHAN-DEV, Downloaded on ${formattedDate} at ${time}.`;
+  function getOrdinalSuffix(day) {
+    if (day > 3 && day < 21) return "th";
+    switch (day % 10) {
+      case 1: return "st";
+      case 2: return "nd";
+      case 3: return "rd";
+      default: return "th";
+    }
+  }
 
-      html2canvas(downloadArea, {
-        scale: 2,
-        useCORS: true,
-        allowTaint: true
-      }).then(canvas => {
-        downloadArea.classList.remove("landscape-download");
-        const link = document.createElement("a");
-        link.download = "tsf.png";
-        link.href = canvas.toDataURL("image/png", 1.0);
-        link.click();
-      });
-    });
+  const now = new Date();
+  const day = now.getDate();
+  const month = now.toLocaleString("default", { month: "long" });
+  const year = now.getFullYear();
+  const formattedDate = `${day}${getOrdinalSuffix(day)} ${month} ${year}`;
+  const time = now.toLocaleTimeString();
+
+  footerText.textContent = `Generated from FARHAN-DEV, Downloaded on ${formattedDate} at ${time}.`;
+
+  html2canvas(downloadArea, { scale: 2, useCORS: true, allowTaint: true }).then(canvas => {
+    downloadArea.classList.remove("landscape-download");
+    const link = document.createElement("a");
+    link.download = "tsf.png";
+    link.href = canvas.toDataURL("image/png", 1.0);
+    link.click();
+  });
+});
+
   </script>
 </body>
 </html>

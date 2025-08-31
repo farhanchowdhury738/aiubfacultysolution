@@ -7,41 +7,48 @@
   <link rel="stylesheet" href="style.css" />
 
   <!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-7QRW9JF3EB"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-
-  gtag('config', 'G-7QRW9JF3EB');
-</script>
-
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-7QRW9JF3EB"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-7QRW9JF3EB');
+  </script>
 </head>
 <body>
 
   <!-- Header Section -->
-<header id="main-header">
-  <div class="header-title-wrapper">
-    <a href="../index.html" class="home-button">Home</a>
-    <div class="title-pair">
-      <h1>Faculty Information</h1>
+  <header id="main-header">
+    <div class="header-title-wrapper">
+      <a href="../index.html" class="home-button">Home</a>
+      <div class="title-pair">
+        <h1>Faculty Information</h1>
+      </div>
     </div>
-  </div>
-</header>
-
-
+  </header>
 
   <!-- Main Container -->
   <div class="container">
-
     <!-- Start new wrapper -->
     <div id="capture-area">
-
       <!-- Filter Inputs -->
       <div class="filters">
+        <!-- Name datalist (unchanged) -->
         <input list="faculty-list" id="faculty-input" placeholder="Search Faculty Name" />
         <datalist id="faculty-list"></datalist>
 
+        <!-- NEW: Building + Floor dropdowns (design consistent with inputs) -->
+        <select id="building-select">
+          <option value="">Filter by Building</option>
+          <option value="Annex 9">Annex 9</option>
+          <option value="D Building">D Building</option>
+        </select>
+
+        <select id="floor-select" disabled>
+          <option value="">Select Floor</option>
+        </select>
+
+        <!-- Optional free-text search (kept as-is) -->
         <input type="text" id="search" placeholder="Search Room, Department, Designation" />
       </div>
 
@@ -49,11 +56,10 @@
       <div class="download-area" id="download-area">
         <h2 id="dynamic-header">[Faculty Name]</h2>
         <div class="card-container" id="card-container">
-          <!-- Faculty cards will be here dynamic way -->
+          <!-- Faculty cards will be inserted dynamically -->
         </div>
         <p class="footer-text" id="footer-text"></p>
       </div>
-
     </div>
     <!-- End of wrapper -->
 
@@ -63,7 +69,7 @@
     <!-- Download Button -->
     <button id="download-btn">Download Image</button>
 
-    <!-- back previous Controls -->
+    <!-- Pagination Controls -->
     <div class="pagination" id="pagination-controls">
       <button id="prev" disabled>Previous</button>
       <button id="next" disabled>Next</button>
@@ -71,15 +77,11 @@
   </div>
 
   <!-- Footer -->
-
   <footer class="footer-content">
-
-  <div class="footer-text">
-    <p>All data collected from the AIUB official website.</p>
-  </div>
-
-
-</footer>
+    <div class="footer-text">
+      <p>All data collected from the AIUB official website.</p>
+    </div>
+  </footer>
 
   <!-- External Libraries and Script -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
