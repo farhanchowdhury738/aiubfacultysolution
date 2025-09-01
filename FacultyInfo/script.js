@@ -1,4 +1,6 @@
-// Grabs
+// ===============================
+// Grabbing DOM elements
+// ===============================
 const searchInput = document.getElementById("search");
 const facultyInput = document.getElementById("faculty-input");
 const facultyList = document.getElementById("faculty-list");
@@ -10,30 +12,35 @@ const prevButton = document.getElementById("prev");
 const nextButton = document.getElementById("next");
 const paginationControls = document.getElementById("pagination-controls");
 
-// NEW: selects
+// Building + Floor dropdowns
 const buildingSelect = document.getElementById("building-select");
 const floorSelect = document.getElementById("floor-select");
 
 const rowsPerPage = 20;
-let allData = [];
-let filteredData = [];
+let allData = [];       // all faculty data (loaded from JSON)
+let filteredData = [];  // data after filtering
 let currentPage = 1;
 
-// Load faculty.json
+// ===============================
+// Load faculty.json file (DATA READ)
+// ===============================
 fetch("faculty.json")
   .then(response => {
     if (!response.ok) throw new Error("Failed to fetch faculty.json");
     return response.json();
   })
   .then(data => {
-    allData = data;
-    populateFacultyList(allData);
-    filterAndDisplayData();
+    allData = data;                      // save JSON data
+    populateFacultyList(allData);        // populate datalist with faculty names
+    filterAndDisplayData();              // initial render
   })
   .catch(error => {
     console.error("Error fetching data:", error);
   });
 
+// ===============================
+// Populate datalist with faculty names
+// ===============================
 function populateFacultyList(data) {
   const facultyNames = [...new Set(data.map(item => item["Faculty Name"]).filter(Boolean))];
   facultyNames.sort();
@@ -44,50 +51,53 @@ function populateFacultyList(data) {
   });
 }
 
-/**
- * Parse building & floor from Room No
- * Rules (from user):
- * - Annex 9: starts with '9' (e.g., 9208B -> 2nd floor, 9410E -> 4th, 9508F -> 5th)
- * - D Building: starts with 'D' (DN/DS/DE codes -> use first digit of the two after the letters)
- *   - DNG** or DNGA** -> Ground (0)
- */
+// ===============================
+// Parse building & floor from Room No (FILTER HELPERS)
+// ===============================
 function parseBuildingAndFloor(roomRaw) {
   if (!roomRaw) return { building: null, floor: null };
   const room = String(roomRaw).trim().toUpperCase();
 
-  // Annex 9: starts with '9'
+  // Annex 4: only floors 1–2
+  if (/^4/.test(room)) {
+    const m = room.match(/^4([1-2])/);
+    const floor = m ? Number(m[1]) : null;
+    return { building: "Annex 4", floor };
+  }
+
+  // Annex 9: floors 2–9 only
   if (/^9/.test(room)) {
-    // First digit after the leading 9 indicates floor (e.g., 92xx -> 2nd, 93xx -> 3rd)
-    const m = room.match(/^9([1-9])/);
+    const m = room.match(/^9([2-9])/);
     const floor = m ? Number(m[1]) : null;
     return { building: "Annex 9", floor };
   }
 
   // D Building
   if (/^D/.test(room)) {
-    // Ground patterns
+    // Special case: Ground
     if (/^DNG[A-Z0-9]*/.test(room) || /^DNGA[A-Z0-9]*/.test(room)) {
-      return { building: "D Building", floor: 0 }; // Ground
+      return { building: "D Building", floor: 0 };
     }
 
-    // DN / DS / DE -> take first digit after optional leading 0 in the two-digit floor code
-    // Examples: DN0513 -> 05 => 5, DS0201A -> 02 => 2, DE0702C -> 07 => 7, DN0913 -> 09 => 9
+    // Match DN/DS/DE + floor
     const m = room.match(/^D(N|S|E)0?([1-9])/);
     if (m) {
       const floor = Number(m[2]);
       return { building: "D Building", floor };
     }
 
-    // Fallback: find any digit 1-9 as a guess for floor
+    // fallback guess
     const any = room.match(/([1-9])/);
     return { building: "D Building", floor: any ? Number(any[1]) : null };
   }
 
-  // Unknown/others
+  // Unknown building
   return { building: null, floor: null };
 }
 
-// When building changes, set floors
+// ===============================
+// Handle building dropdown change
+// ===============================
 buildingSelect.addEventListener("change", () => {
   const b = buildingSelect.value;
   floorSelect.innerHTML = `<option value="">Select Floor</option>`;
@@ -98,21 +108,44 @@ buildingSelect.addEventListener("change", () => {
     return;
   }
 
-  // According to requirement:
-  // Annex 9 -> 1st to 5th
-  // D Building -> 1st to 9th
-  const maxFloor = b === "Annex 9" ? 5 : 9;
-  for (let i = 1; i <= maxFloor; i++) {
-    const opt = document.createElement("option");
-    opt.value = String(i);
-    opt.textContent = `${i}${getOrdinalSuffix(i)} Floor`;
-    floorSelect.appendChild(opt);
+  // Generate floors for selected building
+  if (b === "Annex 4") {
+    for (let i = 1; i <= 2; i++) { // only 2 floors
+      const opt = document.createElement("option");
+      opt.value = String(i);
+      opt.textContent = `${i}${getOrdinalSuffix(i)} Floor`;
+      floorSelect.appendChild(opt);
+    }
+  } 
+  else if (b === "Annex 9") {
+    for (let i = 2; i <= 5; i++) { // start from 2nd floor up to 9
+      const opt = document.createElement("option");
+      opt.value = String(i);
+      opt.textContent = `${i}${getOrdinalSuffix(i)} Floor`;
+      floorSelect.appendChild(opt);
+    }
+  } 
+  else if (b === "D Building") {
+    // Ground (0) + 1-9
+    const ground = document.createElement("option");
+    ground.value = "0";
+    ground.textContent = "Ground Floor";
+    floorSelect.appendChild(ground);
+
+    for (let i = 1; i <= 9; i++) {
+      const opt = document.createElement("option");
+      opt.value = String(i);
+      opt.textContent = `${i}${getOrdinalSuffix(i)} Floor`;
+      floorSelect.appendChild(opt);
+    }
   }
+
   filterAndDisplayData();
 });
 
 floorSelect.addEventListener("change", filterAndDisplayData);
 
+// Helper: add st/nd/rd/th suffix
 function getOrdinalSuffix(n) {
   if (n > 3 && n < 21) return "th";
   const r = n % 10;
@@ -122,42 +155,48 @@ function getOrdinalSuffix(n) {
   return "th";
 }
 
+// ===============================
+// FILTER main logic
+// ===============================
 function filterAndDisplayData() {
   const faculty = facultyInput.value.trim().toLowerCase();
   const query = searchInput.value.trim().toLowerCase();
-  const selectedBuilding = buildingSelect.value; // "" | "Annex 9" | "D Building"
+  const selectedBuilding = buildingSelect.value; 
   const selectedFloor = floorSelect.value ? Number(floorSelect.value) : null;
 
+  // Update header
   downloadHeader.textContent = faculty ? `[${facultyInput.value}]` : "[Faculty Name]";
 
+  // Filtering step
   filteredData = allData.filter(item => {
-    // Faculty name filter
+    // 1. Faculty name filter
     const nameMatch = !faculty || (item["Faculty Name"] ?? "").toLowerCase().includes(faculty);
 
-    // Free-text filter
+    // 2. Free text filter (designation, department, etc.)
     const queryMatch = !query || Object.values(item).some(val =>
       String(val ?? "").toLowerCase().includes(query)
     );
 
-    // Building + floor filter from Room No
+    // 3. Building + floor filter
     let bfMatch = true;
-    if (selectedBuilding || selectedFloor) {
+    if (selectedBuilding || selectedFloor !== null) {
       const { building, floor } = parseBuildingAndFloor(item["Room No"]);
-      // If we cannot parse building/floor and user set any of them, exclude
       if (selectedBuilding && building !== selectedBuilding) bfMatch = false;
       if (selectedFloor != null && floor !== selectedFloor) bfMatch = false;
-
-      // Special: Ground (0) entries will not match any selectedFloor 1..9, but will show if floor is not selected
-      if (selectedFloor != null && floor == null) bfMatch = false;
+      if (selectedFloor != null && floor == null) bfMatch = false; // exclude if unparseable
     }
 
     return nameMatch && queryMatch && bfMatch;
   });
 
+  // Reset to page 1 after new filter
   currentPage = 1;
   displayCards(filteredData);
 }
 
+// ===============================
+// Display paginated results
+// ===============================
 function displayCards(data) {
   const start = (currentPage - 1) * rowsPerPage;
   const end = start + rowsPerPage;
@@ -174,6 +213,7 @@ function displayCards(data) {
     cardContainer.style.display = "grid";
     paginationControls.style.display = "flex";
 
+    // Create card for each faculty
     pageData.forEach(item => {
       const card = `
         <div class="card">
@@ -187,13 +227,20 @@ function displayCards(data) {
       cardContainer.insertAdjacentHTML("beforeend", card);
     });
 
+    // Update pagination buttons
     prevButton.disabled = currentPage === 1;
     nextButton.disabled = end >= data.length;
   }
 }
 
+// ===============================
+// Event listeners for filters
+// ===============================
 facultyInput.addEventListener("input", filterAndDisplayData);
+
+// 🔍 Search fixed for PC + Phone
 searchInput.addEventListener("input", filterAndDisplayData);
+searchInput.addEventListener("keyup", filterAndDisplayData);
 
 prevButton.addEventListener("click", () => {
   if (currentPage > 1) {
@@ -209,9 +256,11 @@ nextButton.addEventListener("click", () => {
   }
 });
 
-// Download button
+// ===============================
+// Download button (save as image)
+// ===============================
 document.getElementById("download-btn").addEventListener("click", () => {
-  const downloadArea = document.getElementById("capture-area"); // wrapper
+  const downloadArea = document.getElementById("capture-area"); 
   downloadArea.classList.add("landscape-download");
 
   function getOrdinalSuffix(day) {
